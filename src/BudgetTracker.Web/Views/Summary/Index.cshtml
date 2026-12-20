@@ -1,0 +1,139 @@
+@model BudgetTracker.Web.ViewModels.MonthlySummaryViewModel
+
+@{
+    ViewData["Title"] = "Monthly Summary";
+
+    var monthNames = new[]
+    {
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+    };
+
+    var monthName = monthNames[Model.SelectedMonth - 1];
+}
+
+<h2>@monthName @Model.SelectedYear</h2>
+
+<div class="d-flex align-items-center mb-3 gap-3">
+    <a asp-action="Index" asp-route-year="@Model.PreviousYear" asp-route-month="@Model.PreviousMonth" class="btn btn-outline-secondary">Previous month</a>
+
+    <form asp-action="Index" method="get" class="d-flex align-items-center gap-2">
+        <select name="month" class="form-select">
+            @for (int i = 1; i <= 12; i++)
+            {
+                <option value="@i" selected="@(i == Model.SelectedMonth)">@monthNames[i - 1]</option>
+            }
+        </select>
+        <input name="year" type="number" min="2000" max="2100" value="@Model.SelectedYear" class="form-control" style="width: 110px;" />
+        <button type="submit" class="btn btn-primary">Go</button>
+    </form>
+
+    <a asp-action="Index" asp-route-year="@Model.NextYear" asp-route-month="@Model.NextMonth" class="btn btn-outline-secondary">Next month</a>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">Total Income</div>
+            <div class="card-body">
+                <h5 class="card-title text-success">@Model.Summary.TotalIncome.ToString("C")</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">Total Expenses</div>
+            <div class="card-body">
+                <h5 class="card-title text-danger">@Model.Summary.TotalExpenses.ToString("C")</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">Balance</div>
+            <div class="card-body">
+                <h5 class="card-title @(Model.Summary.Balance >= 0 ? "text-success" : "text-danger")">@Model.Summary.Balance.ToString("C")</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Summary.TransactionCount == 0)
+{
+    <div class="alert alert-info" role="alert">
+        No transactions recorded for this month.
+    </div>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-6">
+            <h4>Expenses by category</h4>
+            @if (Model.Summary.ExpensesByCategory.Count == 0)
+            {
+                <p>No expenses this month.</p>
+            }
+            else
+            {
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Summary.ExpensesByCategory)
+                        {
+                            <tr>
+                                <td>@item.CategoryName</td>
+                                <td>@item.Amount.ToString("C")</td>
+                                <td>
+                                    @item.Percentage.ToString("0.0")%
+                                    <div class="progress mt-1" style="height: 8px;">
+                                        <div class="progress-bar bg-danger" role="progressbar" style="width: @item.Percentage%;" aria-valuenow="@item.Percentage" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+        <div class="col-md-6">
+            <h4>Income by category</h4>
+            @if (Model.Summary.IncomeByCategory.Count == 0)
+            {
+                <p>No income this month.</p>
+            }
+            else
+            {
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Summary.IncomeByCategory)
+                        {
+                            <tr>
+                                <td>@item.CategoryName</td>
+                                <td>@item.Amount.ToString("C")</td>
+                                <td>
+                                    @item.Percentage.ToString("0.0")%
+                                    <div class="progress mt-1" style="height: 8px;">
+                                        <div class="progress-bar bg-success" role="progressbar" style="width: @item.Percentage%;" aria-valuenow="@item.Percentage" aria-valuemin="0" aria-valuemax="100"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+}

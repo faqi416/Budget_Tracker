@@ -1,11 +1,14 @@
+using System.Security.Claims;
 using BudgetTracker.Web.Models;
 using BudgetTracker.Web.Services;
 using BudgetTracker.Web.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace BudgetTracker.Web.Controllers;
 
+[Authorize]
 public class TransactionsController : Controller
 {
     private readonly ITransactionService _transactionService;
@@ -17,17 +20,26 @@ public class TransactionsController : Controller
         _categoryService = categoryService;
     }
 
+    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index([FromQuery] TransactionFilter filter)
     {
-        var transactions = await _transactionService.GetAllAsync();
-        var summary = await _transactionService.GetSummaryAsync();
+        ValidateFilter(filter);
+
+        var transactions = await _transactionService.GetAllAsync(UserId, filter);
+        var summary = await _transactionService.GetSummaryAsync(UserId, filter);
+
         var model = new TransactionListViewModel
         {
             Transactions = transactions,
             TotalIncome = summary.TotalIncome,
-            TotalExpenses = summary.TotalExpenses
+            TotalExpenses = summary.TotalExpenses,
+            Filter = filter,
+            Categories = await BuildCategoryListAsync(),
+            ResultCount = transactions.Count
         };
+
         return View(model);
     }
 
@@ -39,7 +51,7 @@ public class TransactionsController : Controller
             return NotFound();
         }
 
-        var transaction = await _transactionService.GetByIdAsync(id.Value);
+        var transaction = await _transactionService.GetByIdAsync(UserId, id.Value);
         if (transaction == null)
         {
             return NotFound();
@@ -78,7 +90,7 @@ public class TransactionsController : Controller
         }
 
         var transaction = ToEntity(vm);
-        await _transactionService.CreateAsync(transaction);
+        await _transactionService.CreateAsync(UserId, transaction);
 
         TempData["Success"] = "Transaction added.";
         return RedirectToAction(nameof(Index));
@@ -92,7 +104,7 @@ public class TransactionsController : Controller
             return NotFound();
         }
 
-        var transaction = await _transactionService.GetByIdAsync(id.Value);
+        var transaction = await _transactionService.GetByIdAsync(UserId, id.Value);
         if (transaction == null)
         {
             return NotFound();
@@ -125,7 +137,7 @@ public class TransactionsController : Controller
             return View(vm);
         }
 
-        var success = await _transactionService.UpdateAsync(ToEntity(vm));
+        var success = await _transactionService.UpdateAsync(UserId, ToEntity(vm));
         if (!success)
         {
             return NotFound();
@@ -143,7 +155,7 @@ public class TransactionsController : Controller
             return NotFound();
         }
 
-        var transaction = await _transactionService.GetByIdAsync(id.Value);
+        var transaction = await _transactionService.GetByIdAsync(UserId, id.Value);
         if (transaction == null)
         {
             return NotFound();
@@ -156,7 +168,7 @@ public class TransactionsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var success = await _transactionService.DeleteAsync(id);
+        var success = await _transactionService.DeleteAsync(UserId, id);
         if (!success)
         {
             return NotFound();
@@ -166,15 +178,55 @@ public class TransactionsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-private async Task PopulateCategoriesAsync(TransactionFormViewModel vm)
-{
-    var categories = await _categoryService.GetAllAsync();
-    vm.Categories = new List<SelectListItem>();
-    foreach (var c in categories)
+    private async Task PopulateCategoriesAsync(TransactionFormViewModel vm)
     {
-        vm.Categories.Add(new SelectListItem { Value = c.Id.ToString(), Text = c.Name });
+        var categories = await _categoryService.GetAllAsync();
+        vm.Categories = new List<SelectListItem>();
+        foreach (var c in categories)
+        {
+            vm.Categories.Add(new SelectListItem { Value = c.Id.ToString(), Text = c.Name });
+        }
     }
-}
+
+    private async Task<List<SelectListItem>> BuildCategoryListAsync()
+    {
+        var categories = await _categoryService.GetAllAsync();
+        var list = new List<SelectListItem>();
+        foreach (var c in categories)
+        {
+            list.Add(new SelectListItem { Value = c.Id.ToString(), Text = c.Name });
+        }
+        return list;
+    }
+
+    private void ValidateFilter(TransactionFilter filter)
+    {
+        if (filter.FromDate.HasValue && filter.ToDate.HasValue && filter.FromDate.Value > filter.ToDate.Value)
+        {
+            ModelState.AddModelError(string.Empty, "From date must be on or before To date.");
+            filter.FromDate = null;
+            filter.ToDate = null;
+        }
+
+        if (filter.MinAmount.HasValue && filter.MaxAmount.HasValue && filter.MinAmount.Value > filter.MaxAmount.Value)
+        {
+            ModelState.AddModelError(string.Empty, "Minimum amount must not exceed maximum amount.");
+            filter.MinAmount = null;
+            filter.MaxAmount = null;
+        }
+
+        if (filter.MinAmount.HasValue && filter.MinAmount.Value < 0)
+        {
+            ModelState.AddModelError(string.Empty, "Minimum amount must not be negative.");
+            filter.MinAmount = null;
+        }
+
+        if (filter.MaxAmount.HasValue && filter.MaxAmount.Value < 0)
+        {
+            ModelState.AddModelError(string.Empty, "Maximum amount must not be negative.");
+            filter.MaxAmount = null;
+        }
+    }
 
     private Transaction ToEntity(TransactionFormViewModel vm)
     {

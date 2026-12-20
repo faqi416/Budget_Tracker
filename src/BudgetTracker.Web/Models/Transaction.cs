@@ -1,11 +1,19 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 
 namespace BudgetTracker.Web.Models;
 
 public class Transaction
 {
     public int Id { get; set; }
+
+    [Required]
+    public string UserId { get; set; } = string.Empty;
+
+    [ValidateNever]
+    public IdentityUser? User { get; set; }
 
     [Required(ErrorMessage = "Please enter a description.")]
     [StringLength(100)]

@@ -5,5 +5,16 @@
 <div class="text-center">
     <h1 class="display-4">Welcome to BudgetTracker</h1>
     <p class="lead">A simple personal budget tracker to record income and expenses.</p>
-    <a asp-controller="Transactions" asp-action="Index" class="btn btn-primary btn-lg">View Transactions</a>
+
+    @if (User.Identity != null && User.Identity.IsAuthenticated)
+    {
+        <a asp-controller="Transactions" asp-action="Index" class="btn btn-primary btn-lg me-2">View Transactions</a>
+        <a asp-controller="Summary" asp-action="Index" class="btn btn-outline-primary btn-lg">Monthly Summary</a>
+    }
+    else
+    {
+        <p>Create an account or sign in to start tracking your money.</p>
+        <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-primary btn-lg me-2">Register</a>
+        <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-primary btn-lg">Login</a>
+    }
 </div>

@@ -11,6 +11,55 @@
     <a asp-controller="Transactions" asp-action="Create" class="btn btn-primary">Add Transaction</a>
 </div>
 
+<div class="card mb-4">
+    <div class="card-body">
+        <form asp-action="Index" method="get">
+            <input type="hidden" asp-for="Filter.SortBy" />
+            <input type="hidden" asp-for="Filter.Descending" />
+
+            <div class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label" asp-for="Filter.FromDate">From date</label>
+                    <input asp-for="Filter.FromDate" type="date" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" asp-for="Filter.ToDate">To date</label>
+                    <input asp-for="Filter.ToDate" type="date" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" asp-for="Filter.CategoryId">Category</label>
+                    <select asp-for="Filter.CategoryId" class="form-select" asp-items="Model.Categories">
+                        <option value="">All categories</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" asp-for="Filter.Type">Type</label>
+                    <select asp-for="Filter.Type" class="form-select">
+                        <option value="">All types</option>
+                        <option value="1">Income</option>
+                        <option value="2">Expense</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" asp-for="Filter.MinAmount">Min amount</label>
+                    <input asp-for="Filter.MinAmount" type="number" step="0.01" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" asp-for="Filter.MaxAmount">Max amount</label>
+                    <input asp-for="Filter.MaxAmount" type="number" step="0.01" class="form-control" />
+                </div>
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mt-2"></div>
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">Apply</button>
+                <a asp-action="Index" class="btn btn-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="row mb-4">
     <div class="col-md-4">
         <div class="card mb-3">
@@ -38,11 +87,27 @@
     </div>
 </div>
 
+@if (Model.Filter.HasActiveFilters)
+{
+    <p class="text-muted">Totals reflect the current filters.</p>
+}
+
+<p>Showing @Model.ResultCount transactions</p>
+
 @if (Model.Transactions.Count == 0)
 {
-    <div class="alert alert-info" role="alert">
-        No transactions yet. Add your first one!
-    </div>
+    @if (Model.Filter.HasActiveFilters)
+    {
+        <div class="alert alert-info" role="alert">
+            No transactions match your filters. <a asp-action="Index">Reset filters</a>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info" role="alert">
+            No transactions yet. Add your first one!
+        </div>
+    }
 }
 else
 {
@@ -50,11 +115,71 @@ else
         <table class="table table-striped">
             <thead>
                 <tr>
-                    <th>Date</th>
-                    <th>Description</th>
-                    <th>Category</th>
-                    <th>Type</th>
-                    <th>Amount</th>
+                    <th>
+                        <a asp-action="Index"
+                           asp-route-fromDate="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-toDate="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-categoryId="@Model.Filter.CategoryId"
+                           asp-route-type="@Model.Filter.Type"
+                           asp-route-minAmount="@Model.Filter.MinAmount"
+                           asp-route-maxAmount="@Model.Filter.MaxAmount"
+                           asp-route-sortBy="Date"
+                           asp-route-descending="@(Model.Filter.SortBy == TransactionSortField.Date ? !Model.Filter.Descending : true)">
+                            Date @(Model.Filter.SortBy == TransactionSortField.Date ? (Model.Filter.Descending ? "▼" : "▲") : "")
+                        </a>
+                    </th>
+                    <th>
+                        <a asp-action="Index"
+                           asp-route-fromDate="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-toDate="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-categoryId="@Model.Filter.CategoryId"
+                           asp-route-type="@Model.Filter.Type"
+                           asp-route-minAmount="@Model.Filter.MinAmount"
+                           asp-route-maxAmount="@Model.Filter.MaxAmount"
+                           asp-route-sortBy="Description"
+                           asp-route-descending="@(Model.Filter.SortBy == TransactionSortField.Description ? !Model.Filter.Descending : false)">
+                            Description @(Model.Filter.SortBy == TransactionSortField.Description ? (Model.Filter.Descending ? "▼" : "▲") : "")
+                        </a>
+                    </th>
+                    <th>
+                        <a asp-action="Index"
+                           asp-route-fromDate="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-toDate="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-categoryId="@Model.Filter.CategoryId"
+                           asp-route-type="@Model.Filter.Type"
+                           asp-route-minAmount="@Model.Filter.MinAmount"
+                           asp-route-maxAmount="@Model.Filter.MaxAmount"
+                           asp-route-sortBy="Category"
+                           asp-route-descending="@(Model.Filter.SortBy == TransactionSortField.Category ? !Model.Filter.Descending : false)">
+                            Category @(Model.Filter.SortBy == TransactionSortField.Category ? (Model.Filter.Descending ? "▼" : "▲") : "")
+                        </a>
+                    </th>
+                    <th>
+                        <a asp-action="Index"
+                           asp-route-fromDate="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-toDate="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-categoryId="@Model.Filter.CategoryId"
+                           asp-route-type="@Model.Filter.Type"
+                           asp-route-minAmount="@Model.Filter.MinAmount"
+                           asp-route-maxAmount="@Model.Filter.MaxAmount"
+                           asp-route-sortBy="Type"
+                           asp-route-descending="@(Model.Filter.SortBy == TransactionSortField.Type ? !Model.Filter.Descending : false)">
+                            Type @(Model.Filter.SortBy == TransactionSortField.Type ? (Model.Filter.Descending ? "▼" : "▲") : "")
+                        </a>
+                    </th>
+                    <th>
+                        <a asp-action="Index"
+                           asp-route-fromDate="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-toDate="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-categoryId="@Model.Filter.CategoryId"
+                           asp-route-type="@Model.Filter.Type"
+                           asp-route-minAmount="@Model.Filter.MinAmount"
+                           asp-route-maxAmount="@Model.Filter.MaxAmount"
+                           asp-route-sortBy="Amount"
+                           asp-route-descending="@(Model.Filter.SortBy == TransactionSortField.Amount ? !Model.Filter.Descending : true)">
+                            Amount @(Model.Filter.SortBy == TransactionSortField.Amount ? (Model.Filter.Descending ? "▼" : "▲") : "")
+                        </a>
+                    </th>
                     <th>Actions</th>
                 </tr>
             </thead>
